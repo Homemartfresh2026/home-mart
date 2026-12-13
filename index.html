@@ -69,7 +69,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <a class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shadow-xs border border-emerald-100" href="https://wa.me/917006934064" target="_blank" title="Store WhatsApp">
+        <a class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shadow-xs border border-emerald-100" data-support-chat target="_blank" title="Store WhatsApp">
           <i class="fa-brands fa-whatsapp"></i>
         </a>
         <button class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs shadow-xs" onclick="switchTab('admin')" title="Admin Ops Hub">
@@ -83,7 +83,13 @@
       <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
       <input class="w-full pl-8 pr-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" id="searchInput" oninput="renderStorefront()" placeholder="Search 'mango, palak, atta, maggi, ghee...'" type="text"/>
     </div>
+    <div class="flex gap-2 px-3 py-2 text-xs">
+      <button class="flex-1 rounded-xl bg-emerald-50 py-2" id="tab-services" onclick="switchTab('services')">Digital Services</button>
+      <button class="flex-1 rounded-xl bg-emerald-50 py-2" id="tab-juices" onclick="switchTab('juices')">Fresh Juice</button>
+    </div>
   </header>
+  <section id="view-services" class="hidden p-3 space-y-3"></section>
+  <section id="view-juices" class="hidden p-3 space-y-3"></section>
 
   <!-- ================= VIEW 1: MARKET (STOREFRONT) ================= -->
   <section class="block" id="view-market">
@@ -96,7 +102,8 @@
         </div>
         <h2 class="text-base font-black mt-1 leading-tight tracking-tight" id="bannerHeadingDisplay">WELCOME TO HOME MART FRESH</h2>
         <p class="text-xs text-emerald-100 mt-0.5 font-medium" id="bannerSubDisplay">Browse groceries and order on WhatsApp</p>
-        <div class="mt-2.5 flex items-center gap-2">
+        <div data-payment-code></div>
+        <div data-legacy-payment style="display:none" class="mt-2.5 flex items-center gap-2">
           <span class="inline-flex items-center gap-1 bg-white/15 text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg backdrop-blur-xs">
             0% Fee UPI: <b class="font-mono" data-upi-display>9082207857@ybl</b>
           </span>
@@ -186,7 +193,8 @@
           <input checked class="text-emerald-600 focus:ring-emerald-500" name="payMethod" type="radio" value="UPI"/>
           <div>
             <div class="text-xs font-bold text-slate-800">Pay via UPI (confirm payment with store)</div>
-            <div class="text-[10px] text-slate-500 font-mono">GPay, PhonePe, Paytm, BHIM: <span data-upi-display>9082207857@ybl</span></div>
+            <div data-payment-code></div>
+            <div data-legacy-payment style="display:none" class="text-[10px] text-slate-500 font-mono">GPay, PhonePe, Paytm, BHIM: <span data-upi-display>9082207857@ybl</span></div>
           </div>
         </div>
         <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
@@ -243,8 +251,8 @@
       <h2 class="text-base font-extrabold">My Orders</h2>
       <p class="text-xs text-slate-500 mt-2">Orders placed using this browser account appear here. Order statuses are updated by the store.</p>
       <div id="orderTrackingMessage" class="mt-4 text-sm font-semibold text-emerald-700">No orders yet.</div><div id="customerOrdersList" class="mt-3 space-y-2"></div>
-      <p class="text-xs text-slate-500 mt-3">For assistance, contact the store on WhatsApp.</p>
-      <a class="inline-block mt-3 bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold" href="https://wa.me/917006934064" target="_blank" rel="noopener">Contact Store</a>
+      <p class="text-xs text-slate-500 mt-3"><a class="underline" data-support-call></a></p>
+      <a class="inline-block mt-3 bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold" data-support-chat target="_blank" rel="noopener">Contact Store</a>
     </div>
   </section>
 
@@ -274,7 +282,7 @@
     <!-- Authenticated Admin Desk -->
     <div class="hidden space-y-3" id="adminControlPanel">
       <div id="riderDashboard" class="hidden bg-white border rounded-2xl p-3"><div class="flex justify-between"><h3 class="font-bold text-sm">My Assigned Deliveries</h3><button onclick="lockAdmin()" class="text-xs underline">Sign Out</button></div><div id="riderOrders" class="space-y-2 mt-2 text-xs"></div></div>
-      <div id="ownerDashboard">
+      <div class="hidden" id="ownerDashboard">
       <!-- Admin Header -->
       <div class="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-100 shadow-xs">
         <div>
@@ -288,6 +296,7 @@
         </button>
       </div>
 
+      <div id="ownerExtras" class="space-y-3 my-3"></div>
       <details class="bg-white border border-slate-100 rounded-2xl p-3.5 shadow-xs" id="recentOrdersPanel">
         <summary class="font-bold text-xs cursor-pointer">Active Orders <span id="activeOrdersCount" class="text-slate-500 font-normal"></span></summary>
         <div id="adminOrdersList" class="space-y-2 text-xs mt-3">Loading orders…</div>
@@ -413,6 +422,10 @@
           <i class="fa-solid fa-qrcode text-emerald-600"></i> Merchant UPI Settings
         </h4>
         <input class="w-full border border-slate-200 rounded-xl p-2 text-xs font-mono" id="merchantUpiInput" type="text" value="9082207857@ybl"/>
+        <label class="block text-xs font-semibold">Import verified merchant QR
+          <input type="file" accept="image/*" class="block w-full py-2" onchange="paymentQR.scan(this)">
+        </label>
+        <p class="text-xs">Save the verified UPI ID first, then select its static QR. The image is decoded on this device.</p>
         <button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-xl transition" onclick="updateMerchantUpi()">
           Update UPI ID
         </button>
@@ -457,8 +470,11 @@
     </button>
   </nav>
 
-  <footer class="px-4 pb-4 text-center text-[10px] text-slate-500">Home Mart FRESH • Orders are accepted by the store after review. UPI payments are verified manually. Cancellation requests are subject to approval. FSSAI registration/licence details will be displayed when available.</footer>
+  <footer class="px-4 pb-4 text-center text-[10px] text-slate-500">Home Mart FRESH • Orders are accepted by the store after review. UPI payments are verified manually. Cancellation requests are subject to approval. FSSAI registration/licence details will be displayed when available.<br><a class="text-xs text-emerald-700 underline" data-support-call></a></footer>
 
+  <script src="./vendor/qrcode.js"></script>
+  <script src="./payments.js"></script>
+  <script src="./store-tools.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signInAnonymously, signOut, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
@@ -522,7 +538,7 @@
       }
     };
     onSnapshot(collection(db,'products'),snap=>{products=snap.docs.map(d=>({id:d.id,...d.data()}));renderStorefront();renderBasket();updateCartUI();renderAdminStock();},e=>fail('Product catalogue unavailable',e));
-    onSnapshot(storeDoc,snap=>{if(snap.exists())window.applyStoreSettings(snap.data());},e=>fail('Store settings',e));
+    onSnapshot(storeDoc,snap=>{window.applyStoreSettings(snap.data()||{});},e=>{fail('Store settings',e);paymentQR.load({});});
     onSnapshot(collection(db,'categories'),snap=>{window.hmCategories=snap.docs.map(d=>({id:d.id,...d.data()}));window.refreshCategories?.();},e=>fail('Categories',e));
     onAuthStateChanged(auth,async user=>{
       [unsubscribeCustomer,unsubscribeOwner,unsubscribeRider,unsubscribeRiderOrders].forEach(fn=>fn?.());
@@ -542,7 +558,7 @@
       }
       if(window.hmOwner){
         unsubscribeRider=onSnapshot(collection(db,'riders'),snap=>{window.hmRiders=snap.docs.map(d=>({uid:d.id,...d.data()}));window.renderRiders?.();window.renderAdminOrders?.();},e=>fail('Riders',e));
-        unsubscribeOwner=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(100)),snap=>{window.hmAdminOrders=snap.docs.map(d=>({id:d.id,...d.data()}));window.renderAdminOrders?.();},e=>fail('Admin orders',e));
+        unsubscribeOwner=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(100)),{includeMetadataChanges:true},snap=>{storeTools.orders(snap);window.hmAdminOrders=snap.docs.map(d=>({id:d.id,...d.data()}));window.renderAdminOrders?.();},e=>fail('Admin orders',e));
       }
       if(window.hmRider){
         unsubscribeRiderOrders=onSnapshot(query(collection(db,'orders'),where('riderUid','==',user.uid)),snap=>{window.hmRiderOrders=snap.docs.map(d=>({id:d.id,...d.data()}));window.renderRiderOrders?.();},e=>fail('Assigned orders',e));
@@ -551,7 +567,13 @@
   </script>
   <!-- ================= APPLICATION JAVASCRIPT ================= -->
   <script>
-    const STORE_WHATSAPP = "917006934064";
+    const SUPPORT = "7828621574";
+    const supportChat = 'https://wa.me/91'+SUPPORT;
+    document.querySelectorAll('[data-support-chat]').forEach(a=>a.href=supportChat);
+    document.querySelectorAll('[data-support-call]').forEach(a=>{
+      a.href='tel:+91'+SUPPORT;
+      a.textContent='Help & Support · '+SUPPORT;
+    });
     let merchantUpi = "9082207857@ybl";
     let adminPin = null;
     let selectedCat = 'all';
@@ -613,7 +635,7 @@
     }
 
     function addToCart(id) {
-      const p=products.find(x=>String(x.id)===String(id));
+      const p=storeTools.catalog().find(x=>String(x.id)===String(id));
       if(!p||p.available===false||(p.stockQty!==undefined&&p.stockQty<=0)){alert('Product is out of stock.');return;}
       if(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty){alert('Only '+p.stockQty+' units available.');return;}
       cart[id] = (cart[id] || 0) + 1;
@@ -623,7 +645,7 @@
     }
 
     function changeQty(id, delta) {
-      const p=products.find(x=>String(x.id)===String(id));
+      const p=storeTools.catalog().find(x=>String(x.id)===String(id));
       if(delta>0&&(!p||p.available===false||(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty))){alert('Requested quantity exceeds available stock.');return;}
       cart[id] = (cart[id] || 0) + delta;
       if (cart[id] <= 0) delete cart[id];
@@ -714,13 +736,14 @@
       let subtotal = 0;
       let count = 0;
       for (const [id, qty] of Object.entries(cart)) {
-        const item = products.find(p => p.id == id);
+        const item = storeTools.catalog().find(p => p.id == id);
         if (item && qty > 0) {
           count += qty;
           subtotal += item.price * qty;
         }
       }
       const discount = 0;
+      subtotal = Number(subtotal.toFixed(2));
       const total = subtotal > 0 ? subtotal : 0;
       return { count, subtotal, discount, total };
     }
@@ -740,7 +763,7 @@
       }
 
       if (stickyBar) {
-        if (count > 0 && currentTab === 'market') {
+        if (count > 0 && ['market','services','juices'].includes(currentTab)) {
           document.getElementById('stickyCartCount').innerText = count;
           document.getElementById('stickyCartTotal').innerText = `₹${total}`;
           stickyBar.classList.remove('translate-y-36');
@@ -757,13 +780,13 @@
       list.innerHTML = '';
 
       for (const [id, qty] of Object.entries(cart)) {
-        const item = products.find(p => p.id == id);
+        const item = storeTools.catalog().find(p => p.id == id);
         if (item && qty > 0) {
           const row = document.createElement('div');
           row.className = "bg-white border border-slate-100 rounded-2xl p-2.5 shadow-xs flex items-center justify-between";
           row.innerHTML = `
             <div class="flex items-center gap-2.5">
-              <img src="${escapeHtml(item.img||'https://placehold.co/100x100?text=Grocery')}" class="w-10 h-10 rounded-lg object-cover bg-slate-50">
+              ${item.extra ? '' : `<img src="${escapeHtml(item.img||'https://placehold.co/100x100?text=Grocery')}" class="w-10 h-10 rounded-lg object-cover bg-slate-50">`}
               <div>
                 <h4 class="font-bold text-xs text-slate-900">${escapeHtml(item.name)}</h4>
                 <div class="text-[10px] text-slate-400">₹${item.price} • ${escapeHtml(item.unit)}</div>
@@ -779,6 +802,12 @@
             </div>
           `;
           list.appendChild(row);
+        } else if (!item && /^(service|services|juice|juices)-/.test(id)) {
+          const remove=document.createElement('button');
+          remove.className='text-xs text-red-700 p-3 underline';
+          remove.textContent='Item unavailable or loading · Remove from basket';
+          remove.onclick=()=>changeQty(id,-qty);
+          list.append(remove);
         }
       }
 
@@ -804,7 +833,7 @@
 
     function switchTab(tab) {
       currentTab = tab;
-      ['market', 'basket', 'track', 'admin'].forEach(t => {
+      ['market', 'basket', 'track', 'admin','services','juices'].forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const tabBtn = document.getElementById(`tab-${t}`);
         if (view && tabBtn) {
@@ -818,6 +847,9 @@
         }
       });
 
+      for(const key of ['services','juices']){
+        document.getElementById('tab-'+key).className='flex-1 rounded-xl py-2 font-bold '+(tab===key?'bg-emerald-700 text-white':'bg-emerald-50 text-emerald-800');
+      }
       const search = document.getElementById('searchBarContainer');
       if (search) {
         if (tab === 'market') search.classList.remove('hidden');
@@ -851,7 +883,12 @@
           payBtn.setAttribute('aria-label','Open UPI payment app for this order');
           const copyBtn=document.createElement('button');copyBtn.type='button';copyBtn.className='border border-emerald-600 text-emerald-700 px-3 py-2 rounded-lg text-xs font-bold';
           copyBtn.textContent='Copy UPI ID';copyBtn.onclick=()=>copyMerchantUpi();
-          payRow.append(payBtn,copyBtn);card.append(payRow);
+          if(paymentQR.active){
+            paymentQR.show(card,payBtn.href);
+            payBtn.textContent='Open UPI app · ₹'+Number(o.total).toFixed(2);
+            payRow.append(payBtn);
+          }else payRow.append(payBtn,copyBtn);
+          card.append(payRow);
           const appRow=document.createElement('div');appRow.className='flex flex-wrap gap-2 pt-1';
           const appLabel=document.createElement('span');appLabel.className='text-[10px] text-slate-500 w-full';
           appLabel.textContent='If the green button does not open an app, choose your installed UPI app:';appRow.append(appLabel);
@@ -861,7 +898,7 @@
             appRow.append(link);
           });card.append(appRow);
 
-          const note=document.createElement('p');note.className='text-[10px] text-slate-500';note.textContent='If your UPI app does not open, copy the UPI ID and pay the displayed amount manually. Payment is verified by the store; opening the app does not mark this order paid.';card.append(note);
+          const note=document.createElement('p');note.className='text-[10px] text-slate-500';note.textContent=paymentQR.active?'The store verifies payments manually.':'If your UPI app does not open, copy the UPI ID and pay the displayed amount manually. Payment is verified by the store; opening the app does not mark this order paid.';card.append(note);
         }
         // Order details and repeat purchase: use current catalog prices and stock.
         const details=document.createElement('details');details.className='mt-2 border-t border-slate-200 pt-2';
@@ -894,7 +931,7 @@
       if(Object.keys(cart).length&&!confirm('Replace your current basket with items from this order?'))return;
       const next={},skipped=[];
       pastItems.forEach(old=>{
-        const p=products.find(x=>String(x.id)===String(old.id));
+        const p=storeTools.catalog().find(x=>String(x.id)===String(old.id));
         if(!p||p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0)){
           skipped.push(old.name||'Unavailable item');return;
         }
@@ -950,7 +987,7 @@
     function buildUpiLink(amount,orderId='',androidPackage=''){
       if(!Number.isFinite(amount)||amount<=0||!merchantUpi)return '#';
       const orderNote=orderId?'HM-'+orderId.slice(0,8).toUpperCase():'Home Mart grocery order';
-      const query=new URLSearchParams({pa:merchantUpi,pn:'Home Mart FRESH',am:amount.toFixed(2),cu:'INR',tn:orderNote}).toString();
+      const query=paymentQR.query(amount,orderNote);
       if(androidPackage && /Android/i.test(navigator.userAgent)){
         return `intent://pay?${query}#Intent;scheme=upi;package=${androidPackage};end`;
       }
@@ -965,10 +1002,10 @@
       const payMode=document.querySelector('input[name="payMethod"]:checked')?.value||'COD';const {total,count}=calculateCart();
       if(!count){alert('Add items to your basket.');return;}
       if(!name||!/^[+]?[0-9\s-]{10,15}$/.test(phone)||addr.length<12){alert('Enter your name, valid phone number and complete delivery address.');return;}
-      const items=Object.entries(cart).map(([id,qty])=>{const p=products.find(x=>String(x.id)===id);return p&&p.available!==false&&(p.stockQty===undefined||Number(p.stockQty)>=qty)?{id:p.id,name:p.name,unit:p.unit,qty,price:p.price}:null}).filter(Boolean);
+      const items=Object.entries(cart).map(([id,qty])=>{const p=storeTools.catalog().find(x=>String(x.id)===id);return p&&p.available!==false&&(p.stockQty===undefined||Number(p.stockQty)>=qty)?{id:p.id,name:p.name,unit:p.unit,qty,price:p.price}:null}).filter(Boolean);
       if(items.length!==Object.keys(cart).length){alert('Some items are unavailable. Please remove them from your basket.');return;}
       if(!confirm(`Place order for ₹${total} via ${payMode}? Store will confirm availability and final amount. Stock is manually maintained by the store.`))return;
-      const btn=document.querySelector('#placeOrderSection button');btn.disabled=true;
+      const btn=document.querySelector('#placeOrderSection button');if(btn.disabled)return;btn.disabled=true;
       try{const result=await window.hmFirebase.createOrder({name,phone,address:addr,...(checkoutGPS?{deliveryGPS:{...checkoutGPS}}:{}),paymentMode:payMode,items,total});
         localStorage.setItem('hm_last_order',JSON.stringify({id:'HM-'+result.id.slice(0,8).toUpperCase(),docId:result.id,status:'placed'}));
         localStorage.setItem('hm_customer',JSON.stringify({name,phone,address:addr}));clearGPSLocation();clearBasket();switchTab('track');
@@ -989,6 +1026,7 @@
       document.getElementById('adminControlPanel').classList.toggle('hidden',!e.detail);
       document.getElementById('ownerDashboard').classList.toggle('hidden',!window.hmOwner);
       document.getElementById('riderDashboard').classList.toggle('hidden',!window.hmRider);
+      storeTools.auth();
       if(window.hmOwner){renderAdminChecklist();renderAdminStock();renderAdminOrders();renderRiders();refreshCategories();}
       if(window.hmRider)renderRiderOrders();
     });
@@ -1146,7 +1184,7 @@
     function renderAdminOrders(){const el=document.getElementById('adminOrdersList');if(!el)return;el.replaceChildren();const orders=(window.hmAdminOrders||[]).filter(o=>!['delivered','cancelled'].includes(o.status));const count=document.getElementById('activeOrdersCount');if(count)count.textContent=`(${orders.length} in recent 100)`;renderOrderHistory();if(!orders.length){el.textContent='No active orders in recent 100.';return;}
       orders.forEach(o=>{const row=document.createElement('div');row.className='border-b py-2 space-y-1';
         const info=document.createElement('div');info.textContent=`HM-${o.id.slice(0,8).toUpperCase()} • ${o.name||'Customer'} • ${o.phone||''} • ₹${o.total||0} • ${o.status||'placed'}`;
-        const address=document.createElement('div');address.className='text-slate-500';address.textContent=`Address: ${o.address||''} | ${o.items?.map(x=>`${x.name} x${x.qty}`).join(', ')||''}`;
+        const address=document.createElement('div');address.className='text-slate-500';address.textContent=`Address: ${o.address||''} | ${o.items?.map(x=>`${x.name} ${x.unit||""} × ${x.qty} @ ₹${x.price}`).join(', ')||''}`;
         const sel=document.createElement('select');sel.className='border rounded p-1';['placed','confirmed','packed','out_for_delivery','delivered','cancelled'].forEach(st=>{const op=document.createElement('option');op.value=st;op.textContent=st.replaceAll('_',' ');sel.append(op);});sel.value=o.status||'placed';sel.onchange=async()=>{const next=sel.value;if(next==='cancelled'&&!confirm('Cancel this order?')){sel.value=o.status||'placed';return;}try{await window.hmFirebase.updateOrder(o.id,next==='cancelled'?{status:'cancelled',...(o.cancelRequested?{cancelDecision:'approved',cancelDecidedAt:new Date().toISOString(),cancelDecidedBy:window.hmCurrentUid||''}:{})}:{status:next});}catch(e){sel.value=o.status||'placed';alert(e.message);}};
         const pay=document.createElement('select');pay.className='border rounded p-1 ml-2';['pending','verified','refunded'].forEach(st=>{const op=document.createElement('option');op.value=st;op.textContent='Payment '+st;pay.append(op);});pay.value=o.paymentStatus||'pending';pay.onchange=async()=>{if(!confirm('Confirm this payment-status change after checking payment records?')){pay.value=o.paymentStatus||'pending';return;}try{await window.hmFirebase.updateOrder(o.id,{paymentStatus:pay.value});}catch(e){alert(e.message);}};
         const rider=document.createElement('select');rider.className='border rounded p-1 ml-2';const none=document.createElement('option');none.value='';none.textContent='Unassigned';rider.append(none);(window.hmRiders||[]).filter(r=>r.active||r.uid===o.riderUid).forEach(r=>{const op=document.createElement('option');op.value=r.uid;op.textContent=`${r.name} (${r.vehicleNumber||r.phone})`;rider.append(op);});rider.value=o.riderUid||'';rider.onchange=async()=>{const r=(window.hmRiders||[]).find(x=>x.uid===rider.value);try{await window.hmFirebase.updateOrder(o.id,{riderUid:r?.uid||'',riderName:r?.name||''});}catch(e){alert(e.message);}};
@@ -1278,10 +1316,12 @@
     async function updateMerchantUpi(){
       const upi=document.getElementById('merchantUpiInput').value.trim();
       if(!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(upi)){alert('Enter a valid UPI ID.');return;}
-      try{await window.hmFirebase.saveSettings({merchantUpi:upi});alert('UPI updated for all customers.');}catch(e){alert(e.message);}
+      try{await window.hmFirebase.saveSettings({merchantUpi:upi,...(upi!==merchantUpi?{merchantQR:''}:{})});alert('UPI updated for all customers.');}catch(e){alert(e.message);}
     }
     window.applyStoreSettings=function(d){
+      storeTools.load(d);
       if(d.merchantUpi){merchantUpi=d.merchantUpi;document.getElementById('merchantUpiInput').value=merchantUpi;document.querySelectorAll('[data-upi-display]').forEach(e=>e.textContent=merchantUpi);}
+      paymentQR.load(d);
       for(const [key,input,display] of [['bannerTag','bannerTagInput','bannerTagDisplay'],['bannerHeading','bannerHeadingInput','bannerHeadingDisplay'],['bannerSub','bannerSubInput','bannerSubDisplay']]){
         if(typeof d[key]==='string'){document.getElementById(input).value=d[key];document.getElementById(display).textContent=d[key];}
       }
@@ -1294,7 +1334,7 @@
       document.getElementById('productGrid').textContent='Loading catalogue…';
       const customer=JSON.parse(localStorage.getItem('hm_customer')||'null');
       if(customer){document.getElementById('customerName').value=customer.name||'';document.getElementById('customerPhone').value=customer.phone||'';document.getElementById('customerAddress').value=customer.address||'';}
-      refreshCategories();renderTracking();updateCartUI();
+      storeTools.start();refreshCategories();renderTracking();updateCartUI();
     });
   </script>
 </body>
