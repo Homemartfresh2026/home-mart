@@ -3,8 +3,8 @@
 Sign in through Store Ops with the existing owner account. The new sections appear above Active Orders.
 
 - **Digital Services** — Set a price per unit or leave it blank for WhatsApp quotes. Use page as the unit for copies. Uncheck availability to hide a service. Save after editing or reordering.
-- **Fresh Juice** — Add a size, enter positive grams and rupees, then enable both the juice and its size. Save. A juice with no available sizes cannot be purchased.
-- **Merchant UPI Settings** — Choose the original static merchant QR screenshot under Import verified merchant QR. The browser reads the QR locally and checks its payment address against the saved UPI ID. Check the account before confirming. If it differs, independently verify the merchant account before changing any setting. Only the payment link is saved. The bank caption and screenshot are never uploaded. Changing the payment address disables QR mode until a matching QR is confirmed.
+- **Fresh Juice** — Start with 100 g and 200 g or add another size. Enter positive grams and rupees, then enable both the juice and its size. Save. A juice with no available sizes cannot be purchased.
+- **Merchant UPI Settings** — The default QR is generated locally from the configured store address. To use an imported QR instead, choose the original static merchant QR screenshot under Import verified merchant QR. The browser reads the QR locally and checks its payment address against the saved UPI ID. Check the account before confirming. If it differs, independently verify the merchant account before changing any setting. Only the payment link is saved. The bank caption and screenshot are never uploaded. Changing the payment address disables QR mode until a matching QR is confirmed.
 - **Orders** — Customers paying after checkout should scan the order-specific code in Orders or use Open UPI app. The general QR has no order reference. The payer's app may show the registered name. Continue verifying payments manually.
 
 ## Alert sound on Android and desktop

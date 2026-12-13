@@ -1,6 +1,13 @@
 // Loaded before Firebase. Only the owner dashboard creates editing controls.
 const storeTools = (() => {
   const titles = { services: "Digital Services", juices: "Fresh Juice" };
+  const starterSizes = () =>
+    [100, 200].map((grams) => ({
+      id: "default-" + grams,
+      grams,
+      price: null,
+      available: false,
+    }));
   const data = {
     services: [
       ["Printouts", "Print documents and assignments from your files.", "page"],
@@ -40,7 +47,7 @@ const storeTools = (() => {
       name,
       id: "juice-" + i,
       available: false,
-      sizes: [],
+      sizes: starterSizes(),
     })),
   };
   const panel =
@@ -109,7 +116,10 @@ const storeTools = (() => {
           node(
             card,
             "p",
-            "Currently unavailable",
+            [
+              ...item.sizes.map((s) => s.grams + " g"),
+              "Currently unavailable",
+            ].join(" · "),
             "font-semibold text-slate-500",
           );
           continue;
@@ -170,7 +180,7 @@ const storeTools = (() => {
       el.min = "0.01";
       el.step = "0.01";
     }
-    el.required = key !== "price" || !("description" in obj);
+    el.required = key !== "price";
     el.oninput = () =>
       (obj[key] =
         type === "number"
@@ -224,6 +234,11 @@ const storeTools = (() => {
                 "mr-3 text-emerald-700 underline py-2",
               );
         } else {
+          node(
+            row,
+            "p",
+            "Enter a price and enable each size to sell it. Leave unpriced sizes unchecked.",
+          );
           item.sizes.forEach((size, j) => {
             const group = node(
               row,
@@ -257,7 +272,7 @@ const storeTools = (() => {
           available: true,
           ...(service
             ? { description: "", price: null, unit: "service" }
-            : { sizes: [] }),
+            : { sizes: starterSizes() }),
         });
         draw();
         form.querySelector("fieldset:last-of-type input").focus();
@@ -277,7 +292,11 @@ const storeTools = (() => {
             ? !x.description ||
               !x.unit ||
               (x.price !== null && !positive(x.price))
-            : x.sizes.some((s) => !positive(s.price) || !positive(s.grams)))
+            : x.sizes.some(
+                (s) =>
+                  !positive(s.grams) ||
+                  ((s.available || s.price != null) && !positive(s.price)),
+              ))
         )
           return alert("Check names, descriptions, units and positive values.");
         if (

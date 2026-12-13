@@ -1,4 +1,4 @@
-// Only a scanned, owner-confirmed static merchant QR enables QR checkout.
+// Prefer a matching imported QR over the existing store payment destination.
 const paymentQR = (() => {
   let source = "";
   function parse(text) {
@@ -100,7 +100,15 @@ const paymentQR = (() => {
     parent.append(figure);
   }
   function load(settings) {
-    source = "";
+    source =
+      merchantUpi === defaultMerchantUpi
+        ? "upi://pay?" +
+          new URLSearchParams({
+            pa: merchantUpi,
+            pn: "Home Mart FRESH",
+            cu: "INR",
+          })
+        : "";
     if (settings.merchantQR) {
       try {
         if (
