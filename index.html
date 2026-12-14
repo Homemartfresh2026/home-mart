@@ -83,13 +83,7 @@
       <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
       <input class="w-full pl-8 pr-3 py-1.5 bg-slate-100 border border-slate-200/80 rounded-xl text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" id="searchInput" oninput="renderStorefront()" placeholder="Search 'mango, palak, atta, maggi, ghee...'" type="text"/>
     </div>
-    <div class="flex gap-2 px-3 py-2 text-xs">
-      <button class="flex-1 rounded-xl bg-emerald-50 py-2" id="tab-services" onclick="switchTab('services')">Digital Services</button>
-      <button class="flex-1 rounded-xl bg-emerald-50 py-2" id="tab-juices" onclick="switchTab('juices')">Fresh Juice</button>
-    </div>
   </header>
-  <section id="view-services" class="hidden p-3 space-y-3"></section>
-  <section id="view-juices" class="hidden p-3 space-y-3"></section>
 
   <!-- ================= VIEW 1: MARKET (STOREFRONT) ================= -->
   <section class="block" id="view-market">
@@ -102,15 +96,6 @@
         </div>
         <h2 class="text-base font-black mt-1 leading-tight tracking-tight" id="bannerHeadingDisplay">WELCOME TO HOME MART FRESH</h2>
         <p class="text-xs text-emerald-100 mt-0.5 font-medium" id="bannerSubDisplay">Browse groceries and order on WhatsApp</p>
-        <div data-payment-code></div>
-        <div data-legacy-payment style="display:none" class="mt-2.5 flex items-center gap-2">
-          <span class="inline-flex items-center gap-1 bg-white/15 text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg backdrop-blur-xs">
-            0% Fee UPI: <b class="font-mono" data-upi-display>9082207857@ybl</b>
-          </span>
-          <button class="bg-white text-emerald-800 text-[10px] font-bold px-2 py-1 rounded-lg shadow-xs hover:bg-emerald-50 transition active:scale-95" onclick="copyMerchantUpi()">
-            COPY UPI
-          </button>
-        </div>
       </div>
     </div>
 
@@ -126,8 +111,10 @@
       <button class="cat-pill bg-white text-slate-600 border border-slate-200 px-3 py-1.5 rounded-full shrink-0" onclick="selectCategory('cleaning', this)">🧹 Cleaning &amp; Household</button>
     </div>
 
+    <section id="view-services" class="hidden p-3 space-y-3"></section>
+    <section id="view-juices" class="hidden p-3 space-y-3"></section>
     <!-- Live Products Grid -->
-    <main class="px-3 mt-1">
+    <main id="marketProducts" class="px-3 mt-1">
       <div class="flex items-center justify-between mb-2.5">
         <h3 class="font-extrabold text-slate-900 text-xs tracking-tight">Fresh Daily Catalog</h3>
         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
@@ -664,6 +651,11 @@
 
     function selectCategory(cat, btn) {
       selectedCat = cat;
+      const special = cat === 'services' || cat === 'juices';
+      document.getElementById('marketProducts').classList.toggle('hidden', special);
+      for (const key of ['services','juices']) {
+        document.getElementById('view-'+key).classList.toggle('hidden', cat !== key);
+      }
       document.querySelectorAll('.cat-pill').forEach(el => {
         el.className = "cat-pill bg-white text-slate-600 border border-slate-200 px-3 py-1.5 rounded-full shrink-0";
       });
@@ -764,7 +756,7 @@
       }
 
       if (stickyBar) {
-        if (count > 0 && ['market','services','juices'].includes(currentTab)) {
+        if (count > 0 && currentTab === 'market') {
           document.getElementById('stickyCartCount').innerText = count;
           document.getElementById('stickyCartTotal').innerText = `₹${total}`;
           stickyBar.classList.remove('translate-y-36');
@@ -834,7 +826,7 @@
 
     function switchTab(tab) {
       currentTab = tab;
-      ['market', 'basket', 'track', 'admin','services','juices'].forEach(t => {
+      ['market', 'basket', 'track', 'admin'].forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const tabBtn = document.getElementById(`tab-${t}`);
         if (view && tabBtn) {
@@ -848,8 +840,10 @@
         }
       });
 
-      for(const key of ['services','juices']){
-        document.getElementById('tab-'+key).className='flex-1 rounded-xl py-2 font-bold '+(tab===key?'bg-emerald-700 text-white':'bg-emerald-50 text-emerald-800');
+      if(tab==='market' && ['services','juices'].includes(selectedCat)){
+        const first = document.querySelector('#view-market .cat-pill');
+        selectCategory('all', first);
+        first.parentElement.scrollLeft = 0;
       }
       const search = document.getElementById('searchBarContainer');
       if (search) {
@@ -1158,7 +1152,21 @@
     const DEFAULT_CATS=[['vegetables','🥬 Vegetables'],['fruits','🍎 Fruits'],['staples','🌾 Staples & Atta'],['dairy','🥛 Dairy & Bread'],['snacks','🍪 Snacks'],['personal','🧼 Personal & Baby'],['cleaning','🧹 Cleaning & Household']];
     function allCats(){const c=new Map(DEFAULT_CATS);(window.hmCategories||[]).forEach(x=>c.set(x.id,x.name));return [...c].map(([id,name])=>({id,name}));}
     window.refreshCategories=function(){const cats=allCats(),market=document.querySelector('#view-market .cat-pill')?.parentElement,admin=document.querySelector('.admin-cat-btn')?.parentElement,edit=document.getElementById('editCategory');
-      if(market){market.replaceChildren();for(const c of [{id:'all',name:'All Items'},...cats]){const b=document.createElement('button');b.className='cat-pill px-3 py-1.5 rounded-full shrink-0 '+(selectedCat===c.id?'bg-emerald-600 text-white':'bg-white border text-slate-600');b.textContent=c.name;b.onclick=()=>selectCategory(c.id,b);market.append(b);}}
+      if(market){
+        const entries=[{id:'all',name:'All Items'},...cats];
+        const beverages=entries.findIndex(c=>/\bbeverages?\b/i.test(c.name));
+        entries.splice(beverages<0 ? 1 : beverages+1, 0,
+          {id:'services',name:'Digital Services'}, {id:'juices',name:'Fresh Juice'});
+        market.replaceChildren();
+        for(const c of entries){
+          const b=document.createElement('button');
+          if(c.id==='services'||c.id==='juices') b.id='tab-'+c.id;
+          b.className='cat-pill px-3 py-1.5 rounded-full shrink-0 '+(selectedCat===c.id?'bg-emerald-600 text-white':'bg-white border text-slate-600');
+          b.textContent=c.name;
+          b.onclick=()=>selectCategory(c.id,b);
+          market.append(b);
+        }
+      }
       if(admin){admin.replaceChildren();cats.forEach(c=>{const b=document.createElement('button');b.className='admin-cat-btn px-2.5 py-1 rounded-xl shrink-0 '+(currentAdminStockCat===c.id?'bg-emerald-600 text-white':'bg-slate-100 text-slate-600');b.textContent=c.name;b.onclick=()=>setAdminStockCat(c.id,b);admin.append(b);});}
       if(edit){edit.replaceChildren();cats.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;edit.append(o);});}
       const list=document.getElementById('categoryAdminList');if(list){list.replaceChildren();cats.forEach(c=>{const r=document.createElement('div');r.className='flex justify-between border-b py-1';const n=document.createElement('span');n.textContent=c.name;const b=document.createElement('button');b.textContent='Delete';b.className='text-red-600';b.disabled=DEFAULT_CATS.some(x=>x[0]===c.id);if(b.disabled)b.textContent='Built-in';b.onclick=async()=>{if(products.some(p=>p.cat===c.id)){alert('Move or remove products from this category first.');return;}if(confirm('Delete category?'))try{await window.hmFirebase.deleteCategory(c.id);}catch(e){alert(e.message);}};r.append(n,b);list.append(r);});}
