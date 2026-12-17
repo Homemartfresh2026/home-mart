@@ -583,6 +583,144 @@
     // Core Live Catalog Database with high quality food and grocery imagery
     let products = []; // Live Firestore catalogue only. Add products from the owner desk.
 
+    // Named dal and pulse photo catalogue. These previews are not sellable or stored in Firestore.
+    // A real owner-created SKU with a valid selling price replaces its matching preview.
+    const dalPhotoCatalog = [
+      {
+        "id": "photo-toor-arhar",
+        "name": "Arhar / Toor Dal",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/toor-arhar.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-chana-dal",
+        "name": "Chana Dal",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/chana-dal.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-moong-dhuli",
+        "name": "Yellow Moong Dal (Dhuli)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/moong-dhuli.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-moong-chilka",
+        "name": "Green Moong Dal (Chilka)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/moong-chilka.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-moong-sabut",
+        "name": "Sabut Green Moong",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/moong-sabut.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-masoor-dhuli",
+        "name": "Red Masoor Dal (Dhuli)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/masoor-dhuli.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-masoor-sabut",
+        "name": "Sabut Masoor (Brown)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/masoor-sabut.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-urad-dhuli",
+        "name": "White Urad Dal (Dhuli)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/urad-dhuli.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-urad-sabut",
+        "name": "Black Urad (Sabut)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/urad-sabut.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-urad-chilka",
+        "name": "Urad Dal (Chilka)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/urad-chilka.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-mixed-dal",
+        "name": "Mixed Dal (Panchmel)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/mixed-dal.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-kala-chana",
+        "name": "Kala Chana",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/kala-chana.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-kabuli-chana",
+        "name": "Kabuli Chana",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/kabuli-chana.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-red-rajma",
+        "name": "Red Rajma",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/red-rajma.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-dal-makhani-mix",
+        "name": "Dal Makhani Mix",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/dal-makhani-mix.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      },
+      {
+        "id": "photo-safed-matar",
+        "name": "Safed Matar (White Peas)",
+        "img": "https://homemartfresh2026.github.io/home-mart/assets/dal/safed-matar.jpg",
+        "cat": "staples",
+        "tag": "Grocery",
+        "photoOnly": true
+      }
+    ];
+    function dalNameKey(name){return String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
+    function pendingDalProducts(){
+      return dalPhotoCatalog.filter(item=>!products.some(p=>p.cat==='staples'&&(dalNameKey(p.name)===dalNameKey(item.name)||p.img===item.img)))
+        .map(item=>({...item,unit:'',available:false,stockQty:0,dalPreview:true}));
+    }
+
     // Ready Checklists for 1-Tap Category Stocking (Option 1)
     const categoryTemplates = {
       vegetables: [
@@ -598,7 +736,8 @@
       ],
       staples: [
         { name: "Fortune Sunflower Oil", unit: "1 Litre pouch", price: 142, strike: 165, tag: "Light & Pure", img: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=300&auto=format&fit=crop&q=80" },
-        { name: "Tata Iodized Salt", unit: "1 kg", price: 28, strike: 30, tag: "Desh Ka Namak", img: "https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?w=300&auto=format&fit=crop&q=80" }
+        { name: "Tata Iodized Salt", unit: "1 kg", price: 28, strike: 30, tag: "Desh Ka Namak", img: "https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?w=300&auto=format&fit=crop&q=80" },
+        ...dalPhotoCatalog
       ],
       dairy: [
         { name: "Amul Salted Butter", unit: "100g pack", price: 58, strike: 60, tag: "Utterly Butterly", img: "https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=300&auto=format&fit=crop&q=80" },
@@ -670,7 +809,7 @@
       if (!grid) return;
       grid.innerHTML = '';
 
-      const filtered = products.filter(p => {
+      const filtered = [...products,...pendingDalProducts()].filter(p => {
         const matchesCategory = selectedCat === 'all' || p.cat === selectedCat;
         const matchesSearch = p.name.toLowerCase().includes(query) || p.cat.toLowerCase().includes(query) || p.unit.toLowerCase().includes(query);
         return matchesCategory && matchesSearch;
@@ -700,12 +839,13 @@
               <img src="${escapeHtml(p.img||'https://placehold.co/300x300?text=Grocery')}" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain">
             </div>
             <h4 class="font-extrabold text-xs text-slate-900 line-clamp-1">${escapeHtml(p.name)}</h4>
-            <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(p.unit)}</p>
+            ${p.dalPreview?'':`<p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(p.unit)}</p>`}
             <p class="text-[10px] font-semibold ${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0)?'text-red-600':'text-emerald-700'}">${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0)?'Out of Stock':'In Stock'}</p>
+            ${p.dalPreview?'<p class="mt-1 text-[10px] text-slate-500">Price to be updated</p>':`
             <div class="mt-1 flex items-baseline gap-1.5">
               <span class="font-black text-sm text-slate-900">₹${p.price}</span>
               <span class="text-[10px] text-slate-400 line-through">₹${p.strike}</span>
-            </div>
+            </div>`}
           </div>
           <div class="mt-2.5">
             ${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0) ? `<button disabled class="w-full py-1.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold">Out of Stock</button>` : qty === 0 ? `
@@ -1049,11 +1189,11 @@
             <img src="${escapeHtml(item.img)}" class="w-7 h-7 rounded object-cover">
             <div>
               <div class="text-[11px] font-bold text-slate-800">${escapeHtml(item.name)}</div>
-              <div class="text-[9px] text-slate-400">₹${item.price} • ${escapeHtml(item.unit)}</div>
+              <div class="text-[9px] text-slate-400">${item.photoOnly?'Set unit &amp; price':`₹${item.price} • ${escapeHtml(item.unit)}`}</div>
             </div>
           </div>
           <button onclick="stockFromTemplate('${currentAdminStockCat}', ${idx})" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] px-2 py-1 rounded-md border border-emerald-200">
-            + Stock Item
+            ${item.photoOnly?'Use photo &amp; name':'+ Stock Item'}
           </button>
         `;
         container.appendChild(row);
@@ -1062,7 +1202,20 @@
 
     async function stockFromTemplate(cat,index){
       if(!window.hmOwner)return;
-      const item=categoryTemplates[cat][index];
+      const item=categoryTemplates[cat]?.[index];
+      if(!item)return;
+      if(item.photoOnly){
+        const fields=['newSkuName','newSkuUnit','newSkuPrice','newSkuStrike','newSkuImage'];
+        if((fields.some(id=>document.getElementById(id).value.trim())||selectedProductPhotos.new)&&!confirm('Replace the unsaved product details with this photo and name?'))return;
+        clearSelectedPhoto('new');
+        for(const id of fields)document.getElementById(id).value='';
+        document.getElementById('newSkuName').value=item.name;
+        document.getElementById('newSkuImage').value=item.img;
+        previewNewSkuImage();
+        document.getElementById('newSkuUnit').scrollIntoView({behavior:'smooth',block:'center'});
+        document.getElementById('newSkuUnit').focus();
+        return;
+      }
       const id=crypto.randomUUID();
       try{await window.hmFirebase.saveProduct(id,{...item,id,cat,available:false,stockQty:0});alert(`Added ${escapeHtml(item.name)}`);}
       catch(e){alert('Could not save product: '+e.message);}
