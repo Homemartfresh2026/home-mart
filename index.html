@@ -361,7 +361,7 @@
           <span class="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider block mb-2">
             ✨ Quick Checklist (1-Tap Stock with Photo)
           </span>
-          <input class="w-full border border-slate-200 rounded-xl p-2 text-xs hidden" id="vegChecklistSearch" placeholder="Search vegetable reference name or pack" oninput="resetAdminVegSearch()" type="search" />
+          <input class="w-full border border-slate-200 rounded-xl p-2 text-xs hidden" id="vegChecklistSearch" placeholder="Search vegetable name or pack" oninput="resetAdminVegSearch()" type="search" />
           <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1" id="readyChecklistContainer"></div>
         </div>
 
@@ -735,29 +735,17 @@
         .map(item=>({...item,unit:'',available:false,stockQty:0,dalPreview:true}));
     }
 
-    // BigBasket indexed reference catalogue: no HomeMart prices or confirmed stock.
-    const vegPhotoCatalog=(window.HM_VEG_REFERENCES||[]).map(item=>({...item,img:(window.HM_VEG_IMAGES||{})[item.photoKey]||'',cat:'vegetables',tag:'BB reference',photoOnly:true}));
+    // Vegetable photo catalogue: no HomeMart prices or confirmed stock.
+    const vegPhotoCatalog=(window.HM_VEG_PHOTOS||[]).map(item=>({...item,img:(window.HM_VEG_IMAGES||{})[item.photoKey]||'',cat:'vegetables',tag:'Vegetable',photoOnly:true,vegPhoto:true}));
     function vegKey(p){return dalNameKey(p.name)+'|'+String(p.unit||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
-    const vegRefByKey=new Map(vegPhotoCatalog.map(item=>[vegKey(item),item]));
     function pendingVegProducts(){
       const activeKeys=new Set(products.filter(p=>p.cat==='vegetables').map(vegKey));
       return vegPhotoCatalog.filter(item=>!activeKeys.has(vegKey(item))).map(item=>({...item,available:false,stockQty:0,vegPreview:true}));
     }
-    function withVegReference(p){const ref=p.cat==='vegetables'&&vegRefByKey.get(vegKey(p));return ref?{...p,bbMrp:ref.bbMrp,bbPrice:ref.bbPrice,source:ref.source}:p;}
     function showMoreVeg(){vegPreviewLimit+=40;renderStorefront();}
     function showMoreAdminVeg(){adminVegLimit+=40;renderAdminChecklist();}
     function resetVegSearch(){vegPreviewLimit=40;renderStorefront();}
     function resetAdminVegSearch(){adminVegLimit=40;renderAdminChecklist();}
-    function bbReferenceHtml(p){
-      if(p.bbPrice===undefined)return '';
-      return `<div class="mt-1.5 border-t border-slate-100 pt-1 text-[10px] text-slate-600 leading-snug">
-        <p class="font-bold text-slate-700">BigBasket reference</p>
-        <p>MRP ₹${Number(p.bbMrp).toFixed(2)} · BB ₹${Number(p.bbPrice).toFixed(2)}</p>
-        <p class="text-[9px] text-slate-500">Indexed prices checked 18 Dec 2026; may vary.</p>
-        <a class="text-[9px] text-emerald-700 underline" href="${escapeHtml(p.source)}" target="_blank" rel="noopener noreferrer">Source</a>
-        ${p.vegPreview?'<p class="text-[9px] text-slate-500">Illustrative photo</p>':''}
-      </div>`;
-    }
 
     // Ready Checklists for 1-Tap Category Stocking (Option 1)
     const categoryTemplates = {
@@ -849,7 +837,7 @@
       if (!grid) return;
       grid.innerHTML = '';
 
-      const filtered = [...products.map(withVegReference),...pendingDalProducts(),...pendingVegProducts()].filter(p => {
+      const filtered = [...products,...pendingDalProducts(),...pendingVegProducts()].filter(p => {
         const matchesCategory = selectedCat === 'all' || p.cat === selectedCat;
         const matchesSearch = p.name.toLowerCase().includes(query) || p.cat.toLowerCase().includes(query) || String(p.unit||'').toLowerCase().includes(query);
         return matchesCategory && matchesSearch;
@@ -887,7 +875,6 @@
               <span class="font-black text-sm text-slate-900">₹${p.price}</span>
               <span class="text-[10px] text-slate-400 line-through">₹${p.strike}</span>
             </div>`}
-            ${bbReferenceHtml(p)}
           </div>
           <div class="mt-2.5">
             ${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0) ? `<button disabled class="w-full py-1.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold">Out of Stock</button>` : qty === 0 ? `
@@ -1238,11 +1225,11 @@
             <img src="${escapeHtml(item.img)}" class="w-7 h-7 rounded object-cover" loading="lazy">
             <div>
               <div class="text-[11px] font-bold text-slate-800">${escapeHtml(item.name)}</div>
-              <div class="text-[9px] text-slate-400">${item.bbPrice!==undefined?`${escapeHtml(item.unit)} · BB ₹${item.bbPrice} · MRP ₹${item.bbMrp} (reference)` : item.photoOnly?'Set unit &amp; price':`₹${item.price} • ${escapeHtml(item.unit)}`}</div>
+              <div class="text-[9px] text-slate-400">${item.vegPhoto?`${escapeHtml(item.unit)} · Set price` : item.photoOnly?'Set unit &amp; price':`₹${item.price} • ${escapeHtml(item.unit)}`}</div>
             </div>
           </div>
           <button onclick="stockFromTemplate('${currentAdminStockCat}', ${idx})" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] px-2 py-1 rounded-md border border-emerald-200">
-            ${item.bbPrice!==undefined?'Use name, pack &amp; photo':item.photoOnly?'Use photo &amp; name':'+ Stock Item'}
+            ${item.vegPhoto?'Use name, pack &amp; photo':item.photoOnly?'Use photo &amp; name':'+ Stock Item'}
           </button>
         `;
         container.appendChild(row);
@@ -1260,14 +1247,14 @@
         clearSelectedPhoto('new');
         for(const id of fields)document.getElementById(id).value='';
         document.getElementById('newSkuName').value=item.name;
-        if(item.bbPrice!==undefined){
+        if(item.vegPhoto){
           document.getElementById('newSkuUnit').value=item.unit;
           selectedProductPhotos.new=item.img||null;
           const preview=document.getElementById('newSkuImagePreview');preview.onload=()=>preview.classList.remove('hidden');preview.onerror=()=>preview.classList.add('hidden');
           if(item.img){preview.src=item.img;preview.classList.remove('hidden');}
         }else{document.getElementById('newSkuImage').value=item.img;previewNewSkuImage();}
         document.getElementById('newSkuUnit').scrollIntoView({behavior:'smooth',block:'center'});
-        document.getElementById(item.bbPrice!==undefined?'newSkuPrice':'newSkuUnit').focus();
+        document.getElementById(item.vegPhoto?'newSkuPrice':'newSkuUnit').focus();
         return;
       }
       const id=crypto.randomUUID();
