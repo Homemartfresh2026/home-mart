@@ -121,6 +121,7 @@
           <i class="fa-solid fa-check text-[9px]"></i> Available groceries
         </span>
       </div>
+      <div id="vegPhotoToolbar" class="hidden mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5"><span id="vegPhotoCount" class="text-xs font-bold text-emerald-800"></span><button id="vegPhotoToggle" class="text-xs font-bold text-emerald-800 bg-white border border-emerald-200 rounded-lg px-2 py-1.5" onclick="toggleVegPhotos()">View photo catalogue</button></div>
       <div class="grid grid-cols-2 gap-2.5 pb-8" id="productGrid">
         <!-- Injected via JavaScript -->
       </div>
@@ -301,6 +302,8 @@
       </div>
       <div class="bg-white border border-slate-100 rounded-2xl p-3.5 shadow-xs">
         <h4 class="font-bold text-xs mb-2">Product Availability</h4>
+        <div id="vegInventoryPanel" class="mb-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2"><p class="text-xs font-bold text-emerald-900">Vegetable photo catalogue</p><p id="vegImportStatus" class="text-[11px] text-emerald-800" aria-live="polite"></p><button id="vegImportBtn" class="w-full bg-emerald-700 text-white rounded-lg py-2 text-xs font-bold" onclick="importVegetablePhotos()">Save all missing vegetable photos to inventory</button><p class="text-[10px] text-slate-600">Saves inactive products with blank selling price and MRP; existing products are not overwritten.</p></div>
+        <input id="adminStockSearch" class="w-full border border-slate-200 rounded-lg p-2 text-xs mb-2" type="search" placeholder="Search inventory by product name or pack" oninput="renderAdminStock()">
         <div id="adminStockList" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
       </div>
 
@@ -463,21 +466,21 @@
   <script src="./vendor/qrcode.js"></script>
   <script src="./payments.js"></script>
   <script src="./store-tools.js"></script>
-  <script src="./assets/vegetables/photos-01.js"></script>
-  <script src="./assets/vegetables/photos-02.js"></script>
-  <script src="./assets/vegetables/photos-03.js"></script>
-  <script src="./assets/vegetables/photos-04.js"></script>
-  <script src="./assets/vegetables/photos-05.js"></script>
-  <script src="./assets/vegetables/photos-06.js"></script>
-  <script src="./assets/vegetables/photos-07.js"></script>
-  <script src="./assets/vegetables/photos-08.js"></script>
-  <script src="./assets/vegetables/photos-09.js"></script>
-  <script src="./assets/vegetables/photos-10.js"></script>
-  <script src="./assets/vegetables/catalogue.js"></script>
+  <script src="./assets/vegetables/photos-01.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-02.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-03.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-04.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-05.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-06.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-07.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-08.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-09.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/photos-10.js?v=20261218-2"></script>
+  <script src="./assets/vegetables/catalogue.js?v=20261218-2"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signInAnonymously, signOut, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
-    import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp, increment, runTransaction } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
     const firebaseConfig = {
       apiKey: "AIzaSyAYZRWcTE0p5ZXYAApw_E10KrBRmAY-YFk",
       authDomain: "home-mart-fresh-test.firebaseapp.com",
@@ -517,6 +520,27 @@
       logout:()=>signOut(auth),
       ensureCustomer:async()=>{if(auth.currentUser)return auth.currentUser;const r=await signInAnonymously(auth);return r.user;},
       saveProduct:(id,data)=>setDoc(doc(db,'products',String(id)),data),
+      importVegPhotos:async(items,onProgress)=>{
+        if(auth.currentUser?.uid!==OWNER_UID)throw new Error('Owner login required.');
+        const normalizedKey=x=>String(x.name||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'|'+String(x.unit||'').toLowerCase().replace(/(\d)\s*(?:gms?|grams?)\b/g,'$1g').replace(/[^a-z0-9]/g,'');
+        const existing=await getDocs(collection(db,'products'));
+        const occupied=new Set(existing.docs.map(d=>d.id));
+        const keys=new Set(existing.docs.map(d=>d.data()).filter(p=>p.cat==='vegetables').map(normalizedKey));
+        const missing=items.filter(x=>!occupied.has(x.id)&&!keys.has(normalizedKey(x))&&x.img&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.img));
+        let saved=0;
+        for(let i=0;i<missing.length;i+=35){
+          const chunk=missing.slice(i,i+35);
+          const count=await runTransaction(db,async tx=>{
+            const refs=chunk.map(x=>doc(db,'products',x.id));
+            const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+            let n=0;
+            chunk.forEach((x,j)=>{if(!snapshots[j].exists()){tx.set(refs[j],{id:x.id,name:x.name,unit:x.unit,img:x.img,cat:'vegetables',tag:'Vegetable',price:null,strike:null,available:false,stockQty:0,photoDraft:true,photoKey:x.photoKey});n++;}});
+            return n;
+          });
+          saved+=count;onProgress?.(saved,missing.length);
+        }
+        return {saved,skipped:items.length-saved};
+      },
       deleteProduct:id=>deleteDoc(doc(db,'products',String(id))),
       addStock:(id,qty)=>updateDoc(doc(db,'products',String(id)),{stockQty:increment(qty),available:true}),
       saveSettings:data=>setDoc(storeDoc,data,{merge:true}),
@@ -578,6 +602,7 @@
     let adminPin = null;
     let selectedCat = 'all';
     let vegPreviewLimit = 40;
+    let vegPhotosOnly=false,vegImportBusy=false;
     let adminVegLimit = 40;
     let currentTab = 'market';
     let currentAdminStockCat = 'vegetables';
@@ -736,12 +761,15 @@
     }
 
     // Vegetable photo catalogue: no HomeMart prices or confirmed stock.
-    const vegPhotoCatalog=(window.HM_VEG_PHOTOS||[]).map(item=>({...item,img:(window.HM_VEG_IMAGES||{})[item.photoKey]||'',cat:'vegetables',tag:'Vegetable',photoOnly:true,vegPhoto:true}));
-    function vegKey(p){return dalNameKey(p.name)+'|'+String(p.unit||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+    const vegPhotoCatalog=(window.HM_VEG_PHOTOS||window.HM_VEG_REFERENCES||[]).map((item,i)=>({id:'veg-photo-'+(i+1),name:item.name,unit:item.unit,photoKey:item.photoKey,img:(window.HM_VEG_IMAGES||{})[item.photoKey]||'',cat:'vegetables',tag:'Vegetable',photoOnly:true,vegPhoto:true}));
+    function vegKey(p){return dalNameKey(p.name)+'|'+String(p.unit||'').toLowerCase().replace(/(\d)\s*(?:gms?|grams?)\b/g,'$1g').replace(/[^a-z0-9]/g,'');}
+    function unpriced(p){return p.price===null||p.price===undefined||!Number.isFinite(Number(p.price))||Number(p.price)<=0;}
+    function notOrderable(p){return p.available===false||unpriced(p)||(p.stockQty!==undefined&&Number(p.stockQty)<=0);}
     function pendingVegProducts(){
       const activeKeys=new Set(products.filter(p=>p.cat==='vegetables').map(vegKey));
       return vegPhotoCatalog.filter(item=>!activeKeys.has(vegKey(item))).map(item=>({...item,available:false,stockQty:0,vegPreview:true}));
     }
+    function toggleVegPhotos(){vegPhotosOnly=!vegPhotosOnly;vegPreviewLimit=40;document.getElementById('searchInput').value='';renderStorefront();}
     function showMoreVeg(){vegPreviewLimit+=40;renderStorefront();}
     function showMoreAdminVeg(){adminVegLimit+=40;renderAdminChecklist();}
     function resetVegSearch(){vegPreviewLimit=40;renderStorefront();}
@@ -790,7 +818,7 @@
 
     function addToCart(id) {
       const p=storeTools.catalog().find(x=>String(x.id)===String(id));
-      if(!p||p.available===false||(p.stockQty!==undefined&&p.stockQty<=0)){alert('Product is out of stock.');return;}
+      if(!p||notOrderable(p)){alert('Product is out of stock.');return;}
       if(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty){alert('Only '+p.stockQty+' units available.');return;}
       cart[id] = (cart[id] || 0) + 1;
       saveCart();
@@ -800,7 +828,7 @@
 
     function changeQty(id, delta) {
       const p=storeTools.catalog().find(x=>String(x.id)===String(id));
-      if(delta>0&&(!p||p.available===false||(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty))){alert('Requested quantity exceeds available stock.');return;}
+      if(delta>0&&(!p||notOrderable(p)||(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty))){alert('Requested quantity exceeds available stock.');return;}
       cart[id] = (cart[id] || 0) + delta;
       if (cart[id] <= 0) delete cart[id];
       saveCart();
@@ -817,7 +845,7 @@
 
     function selectCategory(cat, btn) {
       selectedCat = cat;
-      vegPreviewLimit=40;
+      vegPreviewLimit=40;vegPhotosOnly=false;
       const special = cat === 'services' || cat === 'juices';
       document.getElementById('marketProducts').classList.toggle('hidden', special);
       for (const key of ['services','juices']) {
@@ -837,10 +865,14 @@
       if (!grid) return;
       grid.innerHTML = '';
 
+      const toolbar=document.getElementById('vegPhotoToolbar');toolbar.classList.toggle('hidden',selectedCat!=='vegetables');
+      document.getElementById('vegPhotoCount').textContent=`${vegPhotoCatalog.length} vegetable photo listings`;
+      document.getElementById('vegPhotoToggle').textContent=vegPhotosOnly?'All vegetables':'View photo catalogue';
+      const photoKeys=new Set(vegPhotoCatalog.map(vegKey));
       const filtered = [...products,...pendingDalProducts(),...pendingVegProducts()].filter(p => {
         const matchesCategory = selectedCat === 'all' || p.cat === selectedCat;
         const matchesSearch = p.name.toLowerCase().includes(query) || p.cat.toLowerCase().includes(query) || String(p.unit||'').toLowerCase().includes(query);
-        return matchesCategory && matchesSearch;
+        return matchesCategory && matchesSearch && (!vegPhotosOnly||p.vegPreview||(p.cat==='vegetables'&&(p.photoKey||photoKeys.has(vegKey(p)))));
       });
 
       if (filtered.length === 0) {
@@ -855,7 +887,7 @@
       }
 
       let shownVeg=0;
-      filtered.filter(p=>!p.vegPreview||++shownVeg<=vegPreviewLimit).forEach(p => {
+      filtered.filter(p=>!(p.vegPreview||p.photoDraft)||++shownVeg<=vegPreviewLimit).forEach(p => {
         const qty = cart[p.id] || 0;
         const card = document.createElement('div');
         card.className = "bg-white border border-slate-100 rounded-2xl p-2.5 shadow-xs flex flex-col justify-between hover:border-emerald-200 transition";
@@ -869,15 +901,15 @@
             </div>
             <h4 class="font-extrabold text-xs text-slate-900 ${p.vegPreview?'break-words':'line-clamp-1'}">${escapeHtml(p.name)}</h4>
             ${p.dalPreview?'':`<p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(p.unit)}</p>`}
-            <p class="text-[10px] font-semibold ${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0)?'text-red-600':'text-emerald-700'}">${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0)?'Out of Stock':'In Stock'}</p>
-            ${(p.dalPreview||p.vegPreview)?'<p class="mt-1 text-[10px] text-slate-500">HomeMart price to be updated</p>':`
+            <p class="text-[10px] font-semibold ${notOrderable(p)?'text-red-600':'text-emerald-700'}">${notOrderable(p)?'Out of Stock':'In Stock'}</p>
+            ${(p.dalPreview||p.vegPreview||unpriced(p))?'<p class="mt-1 text-[10px] text-slate-500">HomeMart price to be updated</p>':`
             <div class="mt-1 flex items-baseline gap-1.5">
               <span class="font-black text-sm text-slate-900">₹${p.price}</span>
               <span class="text-[10px] text-slate-400 line-through">₹${p.strike}</span>
             </div>`}
           </div>
           <div class="mt-2.5">
-            ${p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0) ? `<button disabled class="w-full py-1.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold">Out of Stock</button>` : qty === 0 ? `
+            ${notOrderable(p) ? `<button disabled class="w-full py-1.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold">Out of Stock</button>` : qty === 0 ? `
               <button onclick="addToCart('${p.id}')" class="w-full py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95">
                 <i class="fa-solid fa-plus text-[10px]"></i> ADD
               </button>
@@ -900,7 +932,7 @@
       let count = 0;
       for (const [id, qty] of Object.entries(cart)) {
         const item = storeTools.catalog().find(p => p.id == id);
-        if (item && qty > 0) {
+        if (item && !unpriced(item) && qty > 0) {
           count += qty;
           subtotal += item.price * qty;
         }
@@ -944,7 +976,7 @@
 
       for (const [id, qty] of Object.entries(cart)) {
         const item = storeTools.catalog().find(p => p.id == id);
-        if (item && qty > 0) {
+        if (item && !unpriced(item) && qty > 0) {
           const row = document.createElement('div');
           row.className = "bg-white border border-slate-100 rounded-2xl p-2.5 shadow-xs flex items-center justify-between";
           row.innerHTML = `
@@ -1167,7 +1199,7 @@
       const payMode=document.querySelector('input[name="payMethod"]:checked')?.value||'COD';const {total,count}=calculateCart();
       if(!count){alert('Add items to your basket.');return;}
       if(!name||!/^[+]?[0-9\s-]{10,15}$/.test(phone)||addr.length<12){alert('Enter your name, valid phone number and complete delivery address.');return;}
-      const items=Object.entries(cart).map(([id,qty])=>{const p=storeTools.catalog().find(x=>String(x.id)===id);return p&&p.available!==false&&(p.stockQty===undefined||Number(p.stockQty)>=qty)?{id:p.id,name:p.name,unit:p.unit,qty,price:p.price}:null}).filter(Boolean);
+      const items=Object.entries(cart).map(([id,qty])=>{const p=storeTools.catalog().find(x=>String(x.id)===id);return p&&!notOrderable(p)&&(p.stockQty===undefined||Number(p.stockQty)>=qty)?{id:p.id,name:p.name,unit:p.unit,qty,price:p.price}:null}).filter(Boolean);
       if(items.length!==Object.keys(cart).length){alert('Some items are unavailable. Please remove them from your basket.');return;}
       if(!confirm(`Place order for ₹${total} via ${payMode}? Store will confirm availability and final amount. Stock is manually maintained by the store.`))return;
       const btn=document.querySelector('#placeOrderSection button');if(btn.disabled)return;btn.disabled=true;
@@ -1310,20 +1342,31 @@
         clearSelectedPhoto('new');previewNewSkuImage();alert('Product saved for all customers.');}
       catch(e){alert('Could not save product: '+e.message);}
     }
+    async function importVegetablePhotos(){
+      if(!window.hmOwner||vegImportBusy)return;
+      if(!vegPhotoCatalog.length||vegPhotoCatalog.some(x=>!x.img)){alert('Photo files have not finished loading. Refresh the app and try again.');return;}
+      if(!confirm('Save all missing vegetable photo products to inventory with blank MRP and selling price? Existing products will not be changed.'))return;
+      vegImportBusy=true;const button=document.getElementById('vegImportBtn'),status=document.getElementById('vegImportStatus');button.disabled=true;
+      try{const result=await window.hmFirebase.importVegPhotos(vegPhotoCatalog,(saved,total)=>status.textContent=`Saving photos: ${saved} / ${total}`);status.textContent=`Saved ${result.saved} new products. ${result.skipped} existing or skipped.`;alert(status.textContent);}
+      catch(e){status.textContent='Import paused: '+e.message+'. You can retry safely; existing products will be skipped.';alert(status.textContent);}
+      finally{vegImportBusy=false;button.disabled=false;}
+    }
     function renderAdminStock(){
       const el=document.getElementById('adminStockList');if(!el)return;el.replaceChildren();
-      products.forEach(p=>{const row=document.createElement('div');row.className='flex items-center justify-between gap-2 border-b py-1';
-        const label=document.createElement('span');label.className='min-w-0 flex-1 break-words';label.textContent=`${p.name} — ₹${p.price} | ${p.stockQty===undefined?'Qty not set':p.stockQty+' × '+(p.unit||'units')}`;
-        const add=document.createElement('button');add.className='bg-emerald-700 text-white rounded px-2 py-1';add.textContent='+ Stock';add.onclick=()=>quickAddStock(p.id);
+      if(!vegImportBusy){const count=pendingVegProducts().length;document.getElementById('vegImportStatus').textContent=`${vegPhotoCatalog.length} photo listings · ${count} not yet saved in inventory`;document.getElementById('vegImportBtn').disabled=count===0||!vegPhotoCatalog.length;}
+      const q=String(document.getElementById('adminStockSearch')?.value||'').toLowerCase().trim();
+      products.filter(p=>!q||`${p.name} ${p.unit||''}`.toLowerCase().includes(q)).forEach(p=>{const row=document.createElement('div');row.className='flex items-center justify-between gap-2 border-b py-1';
+        const label=document.createElement('span');label.className='min-w-0 flex-1 break-words';label.textContent=`${p.name} — ${unpriced(p)?'Price & MRP not set':'₹'+p.price} | ${p.stockQty===undefined?'Qty not set':p.stockQty+' × '+(p.unit||'units')}`;
+        const add=document.createElement('button');add.className='bg-emerald-700 text-white rounded px-2 py-1';add.textContent='+ Stock';add.disabled=unpriced(p);add.onclick=()=>quickAddStock(p.id);
         const edit=document.createElement('button');edit.className='bg-emerald-100 rounded px-2 py-1';edit.textContent='Edit';edit.onclick=()=>editProduct(p.id);
         const toggle=document.createElement('button');toggle.className='bg-slate-100 rounded px-2 py-1';toggle.textContent=p.available===false?'In stock':'Out of stock';
-        toggle.onclick=async()=>{if(p.available===false&&p.stockQty!==undefined&&Number(p.stockQty)<=0){alert('Edit product and enter available stock before enabling it.');return;}try{await window.hmFirebase.saveProduct(p.id,{...p,available:p.available===false});}catch(e){alert(e.message);}};
+        toggle.disabled=unpriced(p);toggle.onclick=async()=>{if(unpriced(p)){alert('Set selling price and MRP first.');return;}if(p.available===false&&p.stockQty!==undefined&&Number(p.stockQty)<=0){alert('Edit product and enter available stock before enabling it.');return;}try{await window.hmFirebase.saveProduct(p.id,{...p,available:p.available===false});}catch(e){alert(e.message);}};
         const del=document.createElement('button');del.className='text-red-600 px-1';del.textContent='Delete';del.onclick=async()=>{if(confirm(`Permanently delete ${p.name}?`))try{await window.hmFirebase.deleteProduct(p.id);}catch(e){alert(e.message);}};
-        const actions=document.createElement('div');actions.className='flex gap-1 shrink-0';actions.append(add,edit,toggle,del);row.append(label,actions);el.append(row);
+        const actions=document.createElement('div');actions.className='flex gap-1 shrink-0';actions.append(add,edit,toggle,del);if(p.img){const thumb=document.createElement('img');thumb.src=p.img;thumb.alt=p.name;thumb.loading='lazy';thumb.className='w-9 h-9 object-contain rounded shrink-0';row.append(thumb);}row.append(label,actions);el.append(row);
       });
     }
     async function quickAddStock(id){
-      const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+      const p=products.find(x=>String(x.id)===String(id));if(!p)return;if(unpriced(p)){alert('Set selling price and MRP before adding stock.');return;}
       const answer=prompt(`Add how many selling units to ${p.name} (${p.unit})?\nCurrent stock: ${p.stockQty===undefined?'not set':p.stockQty}\nExample: enter 10 to add 10 units.`,'10');
       if(answer===null)return;
       const qty=Number(answer.trim());
@@ -1333,7 +1376,7 @@
     }
     function editProduct(id){const p=products.find(x=>x.id===id);if(!p)return;
       for(const [key,val] of [['editProductId',p.id],['editName',p.name],['editUnit',p.unit],['editPrice',p.price],['editMrp',p.strike],['editImage',p.img],['editStockQty',p.stockQty]])document.getElementById(key).value=val??'';
-      clearSelectedPhoto('edit');document.getElementById('editCategory').value=p.cat;document.getElementById('productEditorPanel').scrollIntoView({behavior:'smooth'});
+      clearSelectedPhoto('edit');if(/^data:image\/jpeg;base64,/.test(p.img||'')){selectedProductPhotos.edit=p.img;document.getElementById('editImage').value='';const preview=document.getElementById('editPhotoPreview');preview.src=p.img;preview.classList.remove('hidden');}document.getElementById('editCategory').value=p.cat;document.getElementById('productEditorPanel').scrollIntoView({behavior:'smooth'});
     }
     function resetProductEdit(){clearSelectedPhoto('edit');for(const id of ['editProductId','editName','editUnit','editPrice','editMrp','editImage','editStockQty'])document.getElementById(id).value='';}
     async function saveProductEdit(){const id=document.getElementById('editProductId').value,p=products.find(x=>x.id===id);if(!p){alert('Select Edit beside a product first.');return;}
@@ -1341,7 +1384,7 @@
       if(document.getElementById('editStockQty').value===''||!Number.isSafeInteger(stockQty)||stockQty<0){alert('Enter a valid whole-number stock quantity.');return;}
       const name=document.getElementById('editName').value.trim(),unit=document.getElementById('editUnit').value.trim(),price=Number(document.getElementById('editPrice').value),strike=Number(document.getElementById('editMrp').value),cat=document.getElementById('editCategory').value,img=selectedProductPhotos.edit||document.getElementById('editImage').value.trim();
       if(!name||!unit||!cat||!Number.isFinite(price)||price<=0||!Number.isFinite(strike)||strike<price||img&&!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(img)){alert('Enter valid name, unit, category, price, MRP and optional HTTPS image URL.');return;}
-      try{await window.hmFirebase.saveProduct(id,{...p,name,unit,price,strike,cat,img,stockQty,available:stockQty>0&&p.available!==false});resetProductEdit();alert('Product updated for all customers. Remember: orders do not automatically reduce stock in Spark manual mode.');}catch(e){alert(e.message);}
+      try{await window.hmFirebase.saveProduct(id,{...p,name,unit,price,strike,cat,img,stockQty,photoDraft:false,available:stockQty>0&&p.available!==false});resetProductEdit();alert('Product updated for all customers. Remember: orders do not automatically reduce stock in Spark manual mode.');}catch(e){alert(e.message);}
     }
     const DEFAULT_CATS=[['vegetables','🥬 Vegetables'],['fruits','🍎 Fruits'],['staples','🌾 Staples & Atta'],['dairy','🥛 Dairy & Bread'],['snacks','🍪 Snacks'],['personal','🧼 Personal & Baby'],['cleaning','🧹 Cleaning & Household']];
     function allCats(){const c=new Map(DEFAULT_CATS);(window.hmCategories||[]).forEach(x=>c.set(x.id,x.name));return [...c].map(([id,name])=>({id,name}));}
