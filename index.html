@@ -300,6 +300,40 @@
         <p id="backupStatus" class="text-[11px] text-slate-500" aria-live="polite"></p>
         <details><summary class="text-xs font-semibold cursor-pointer">Browse recent order history (up to 100)</summary><div id="orderHistoryList" class="max-h-72 overflow-y-auto space-y-2 text-xs mt-2"></div></details>
       </div>
+      <div id="hmBulkPanel" class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-xs space-y-3">
+        <h4 class="font-bold text-sm text-emerald-900">Bulk Price &amp; Stock Update</h4>
+        <p class="text-[11px] text-slate-600">Enter prices and pack quantities for any product, including the vegetable photo catalogue. Only changed rows are saved.</p>
+        <details class="border border-emerald-200 bg-emerald-50 rounded-xl p-2.5 space-y-2">
+          <summary class="text-xs font-bold text-emerald-800 cursor-pointer">Loose vegetables — price per kg &amp; shared stock</summary>
+          <label class="block text-xs font-semibold">Vegetable variety<select id="hmBulkGroup" class="block w-full border bg-white rounded-lg p-2 text-xs"><option value="">Choose a vegetable variety</option></select></label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <label class="text-[10px] font-semibold">MRP/kg (₹)<input id="hmBulkKgMrp" type="number" min="0.01" step="0.01" inputmode="decimal" class="block w-full border rounded p-1.5 text-xs" placeholder="Optional"></label>
+            <label class="text-[10px] font-semibold">Price/kg (₹)<input id="hmBulkKgPrice" type="number" min="0.01" step="0.01" inputmode="decimal" class="block w-full border rounded p-1.5 text-xs" placeholder="Required"></label>
+            <label class="text-[10px] font-semibold">Total stock kg<input id="hmBulkKgStock" type="number" min="0" step="0.001" inputmode="decimal" class="block w-full border rounded p-1.5 text-xs" placeholder="e.g. 10"></label>
+          </div>
+          <label class="flex items-center gap-2 text-[11px]"><input id="hmBulkStandardPacks" type="checkbox" checked> Include 50 g, 100 g, 250 g, 500 g and 1 kg packs</label>
+          <p class="text-[10px] text-slate-600">Links fixed-weight packs of this exact variety to one stock balance. Current separate pack prices and quantities will be replaced when you save. Stock is still adjusted by the owner after orders.</p>
+          <button id="hmBulkApply" type="button" class="w-full bg-emerald-700 text-white font-bold text-xs py-2 rounded-lg">Calculate pack prices &amp; stage updates</button>
+        </details>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="hmBulkExportXlsx" type="button" class="border border-emerald-200 bg-emerald-50 rounded-lg text-emerald-800 font-bold px-1 py-2 text-[11px]">Download Excel</button>
+          <button id="hmBulkExportCsv" type="button" class="border border-slate-200 rounded-lg font-bold px-1 py-2 text-[11px]">Download CSV</button>
+          <label class="text-center cursor-pointer border border-emerald-200 bg-emerald-50 rounded-lg text-emerald-800 font-bold px-1 py-2 text-[11px]">Upload Excel / CSV<input id="hmBulkImport" type="file" accept=".xlsx,.csv" class="sr-only"></label>
+        </div>
+        <p class="text-[10px] text-slate-500">Exports the selected category/search. Leave spreadsheet cells blank to keep current values, or type CLEAR to erase a value. Shared stock uses its kg column.</p>
+        <div class="flex gap-1.5">
+          <select id="hmBulkCategory" class="w-2/5 border rounded-lg p-2 text-xs"><option value="vegetables">Vegetables</option></select>
+          <input id="hmBulkSearch" type="search" placeholder="Search product or pack" class="flex-1 min-w-0 border rounded-lg p-2 text-xs">
+        </div>
+        <p id="hmBulkShown" class="text-[10px] text-slate-500"></p>
+        <div id="hmBulkRows" class="space-y-2 max-h-[28rem] overflow-y-auto pr-0.5"></div>
+        <button id="hmBulkMore" type="button" class="w-full bg-slate-100 text-slate-700 text-xs py-2 rounded-lg font-semibold hidden">Show more</button>
+        <p id="hmBulkStatus" class="text-xs text-slate-600" aria-live="polite"></p>
+        <div class="flex gap-2">
+          <button id="hmBulkSave" type="button" disabled class="flex-1 bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-lg disabled:opacity-50">Save 0 changed items</button>
+          <button id="hmBulkReset" type="button" disabled class="border px-3 py-2 text-xs font-bold rounded-lg disabled:opacity-50">Discard</button>
+        </div>
+      </div>
       <div class="bg-white border border-slate-100 rounded-2xl p-3.5 shadow-xs">
         <h4 class="font-bold text-xs mb-2">Product Availability</h4>
         <div id="vegInventoryPanel" class="mb-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2"><p class="text-xs font-bold text-emerald-900">Vegetable photo catalogue</p><p id="vegImportStatus" class="text-[11px] text-emerald-800" aria-live="polite"></p><button id="vegImportBtn" class="w-full bg-emerald-700 text-white rounded-lg py-2 text-xs font-bold" onclick="importVegetablePhotos()">Save all missing vegetable photos to inventory</button><p class="text-[10px] text-slate-600">Saves inactive products with blank selling price and MRP; existing products are not overwritten.</p></div>
@@ -466,6 +500,7 @@
   <script src="./vendor/qrcode.js"></script>
   <script src="./payments.js"></script>
   <script src="./store-tools.js"></script>
+  <script src="./bulk-inventory.js?v=20261218-1"></script>
   <script src="./assets/vegetables/photos-01.js?v=20261218-2"></script>
   <script src="./assets/vegetables/photos-02.js?v=20261218-2"></script>
   <script src="./assets/vegetables/photos-03.js?v=20261218-2"></script>
@@ -520,6 +555,41 @@
       logout:()=>signOut(auth),
       ensureCustomer:async()=>{if(auth.currentUser)return auth.currentUser;const r=await signInAnonymously(auth);return r.user;},
       saveProduct:(id,data)=>setDoc(doc(db,'products',String(id)),data),
+      saveBulkInventory:async ops=>{
+        if(auth.currentUser?.uid!==OWNER_UID)throw new Error('Owner login required.');
+        if(!Array.isArray(ops)||!ops.length||ops.length>350)throw new Error('Save 1–350 changed products at once.');
+        if(new Set(ops.map(o=>String(o.id))).size!==ops.length)throw new Error('Duplicate product IDs.');
+        const fresh=await getDocs(collection(db,'products'));
+        const keyMap=new Map(fresh.docs.filter(d=>d.data().cat==='vegetables').map(d=>[HMBulk.key(d.data()),d.id]));
+        for(const o of ops){if(o.create&&keyMap.has(HMBulk.key(o.identity)))throw new Error(o.identity.name+' already exists. Refresh and review before saving.');}
+        return runTransaction(db,async tx=>{
+          const refs=ops.map(o=>doc(db,'products',String(o.id)));
+          const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+          const writes=[];
+          const same=(a,b)=>(a??null)===(b??null);
+          const allowed=['price','strike','stockQty','bulkGroupId','bulkPackGrams','bulkStockGrams'];
+          ops.forEach((o,i)=>{
+            if(Object.keys(o.patch).some(k=>!allowed.includes(k)))throw new Error('Unexpected product update field.');
+            const snap=snaps[i],existing=snap.exists()?snap.data():null;
+            if(o.create&&existing)throw new Error(o.identity.name+' was added elsewhere. Refresh and try again.');
+            if(!o.create&&!existing)throw new Error(o.identity.name+' was removed. Refresh and try again.');
+            if(existing){
+              if(!['name','unit','cat'].every(k=>same(existing[k],o.identity[k])))throw new Error(o.identity.name+' was changed elsewhere. Refresh and review.');
+              const actual=HMBulk.current(existing);
+              if(!Object.keys(actual).every(k=>same(actual[k],o.base[k])))throw new Error(o.identity.name+' price or stock changed elsewhere. Refresh and review.');
+            }
+            const old=existing||{...o.descriptor,price:null,strike:null,stockQty:0,available:false};
+            if(!existing&&(!old.img||!old.name||!old.unit||old.cat!=='vegetables'))throw new Error('Missing vegetable description or photograph.');
+            const patch={...o.patch};const next={...old,...patch};
+            HMBulk.validate(next);
+            patch.available=HMBulk.availableAfter(old,patch);
+            if(!existing||existing.photoDraft===true)patch.photoDraft=!(Number(next.price)>0);
+            writes.push({ref:refs[i],data:existing?patch:{...old,...patch},merge:!!existing});
+          });
+          for(const w of writes){if(w.merge)tx.set(w.ref,w.data,{merge:true});else tx.set(w.ref,w.data);}
+          return writes.length;
+        });
+      },
       importVegPhotos:async(items,onProgress)=>{
         if(auth.currentUser?.uid!==OWNER_UID)throw new Error('Owner login required.');
         const normalizedKey=x=>String(x.name||'').toLowerCase().replace(/[^a-z0-9]/g,'')+'|'+String(x.unit||'').toLowerCase().replace(/(\d)\s*(?:gms?|grams?)\b/g,'$1g').replace(/[^a-z0-9]/g,'');
@@ -560,7 +630,7 @@
         return records;
       }
     };
-    onSnapshot(collection(db,'products'),snap=>{products=snap.docs.map(d=>({id:d.id,...d.data()}));renderStorefront();renderBasket();updateCartUI();renderAdminStock();},e=>fail('Product catalogue unavailable',e));
+    onSnapshot(collection(db,'products'),snap=>{products=snap.docs.map(d=>({id:d.id,...d.data()}));renderStorefront();renderBasket();updateCartUI();renderAdminStock();window.HMBulk?.refresh();},e=>fail('Product catalogue unavailable',e));
     onSnapshot(storeDoc,snap=>{window.applyStoreSettings(snap.data()||{});},e=>{fail('Store settings',e);paymentQR.load({});});
     onSnapshot(collection(db,'categories'),snap=>{window.hmCategories=snap.docs.map(d=>({id:d.id,...d.data()}));window.refreshCategories?.();},e=>fail('Categories',e));
     onAuthStateChanged(auth,async user=>{
@@ -819,7 +889,7 @@
     function addToCart(id) {
       const p=storeTools.catalog().find(x=>String(x.id)===String(id));
       if(!p||notOrderable(p)){alert('Product is out of stock.');return;}
-      if(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty){alert('Only '+p.stockQty+' units available.');return;}
+      if(HMBulk.groupRoom(p,cart,storeTools.catalog())<1){alert('The available stock for this item or its shared weight is already in your basket.');return;}
       cart[id] = (cart[id] || 0) + 1;
       saveCart();
       renderStorefront();
@@ -828,7 +898,7 @@
 
     function changeQty(id, delta) {
       const p=storeTools.catalog().find(x=>String(x.id)===String(id));
-      if(delta>0&&(!p||notOrderable(p)||(p.stockQty!==undefined&&(cart[id]||0)>=p.stockQty))){alert('Requested quantity exceeds available stock.');return;}
+      if(delta>0&&(!p||notOrderable(p)||HMBulk.groupRoom(p,cart,storeTools.catalog())<delta)){alert('Requested quantity exceeds available stock, including shared weight across pack sizes.');return;}
       cart[id] = (cart[id] || 0) + delta;
       if (cart[id] <= 0) delete cart[id];
       saveCart();
@@ -905,7 +975,7 @@
             ${(p.dalPreview||p.vegPreview||unpriced(p))?'<p class="mt-1 text-[10px] text-slate-500">HomeMart price to be updated</p>':`
             <div class="mt-1 flex items-baseline gap-1.5">
               <span class="font-black text-sm text-slate-900">₹${p.price}</span>
-              <span class="text-[10px] text-slate-400 line-through">₹${p.strike}</span>
+              ${Number(p.strike)>0?'<span class="text-[10px] text-slate-400 line-through">₹'+Number(p.strike)+'</span>':''}
             </div>`}
           </div>
           <div class="mt-2.5">
@@ -1129,11 +1199,11 @@
       const next={},skipped=[];
       pastItems.forEach(old=>{
         const p=storeTools.catalog().find(x=>String(x.id)===String(old.id));
-        if(!p||p.available===false||(p.stockQty!==undefined&&Number(p.stockQty)<=0)){
+        if(!p||notOrderable(p)){
           skipped.push(old.name||'Unavailable item');return;
         }
         const wanted=Math.max(0,Math.floor(Number(old.qty)||0));
-        const available=p.stockQty===undefined?wanted:Math.max(0,Math.floor(Number(p.stockQty)||0));
+        const available=Math.min(wanted,HMBulk.groupRoom(p,next,storeTools.catalog()));
         const qty=Math.min(wanted,available);
         if(qty>0)next[p.id]=(next[p.id]||0)+qty;
         if(qty<wanted)skipped.push(`${p.name} (only ${qty} available)`);
@@ -1201,6 +1271,7 @@
       if(!name||!/^[+]?[0-9\s-]{10,15}$/.test(phone)||addr.length<12){alert('Enter your name, valid phone number and complete delivery address.');return;}
       const items=Object.entries(cart).map(([id,qty])=>{const p=storeTools.catalog().find(x=>String(x.id)===id);return p&&!notOrderable(p)&&(p.stockQty===undefined||Number(p.stockQty)>=qty)?{id:p.id,name:p.name,unit:p.unit,qty,price:p.price}:null}).filter(Boolean);
       if(items.length!==Object.keys(cart).length){alert('Some items are unavailable. Please remove them from your basket.');return;}
+      if(!HMBulk.groupValid(cart,storeTools.catalog())){alert('Combined quantities across shared vegetable packs exceed stock. Reduce the quantities before ordering.');return;}
       if(!confirm(`Place order for ₹${total} via ${payMode}? Store will confirm availability and final amount. Stock is manually maintained by the store.`))return;
       const btn=document.querySelector('#placeOrderSection button');if(btn.disabled)return;btn.disabled=true;
       try{const result=await window.hmFirebase.createOrder({name,phone,address:addr,...(checkoutGPS?{deliveryGPS:{...checkoutGPS}}:{}),paymentMode:payMode,items,total});
@@ -1224,7 +1295,7 @@
       document.getElementById('ownerDashboard').classList.toggle('hidden',!window.hmOwner);
       document.getElementById('riderDashboard').classList.toggle('hidden',!window.hmRider);
       storeTools.auth();
-      if(window.hmOwner){renderAdminChecklist();renderAdminStock();renderAdminOrders();renderRiders();refreshCategories();}
+      if(window.hmOwner){renderAdminChecklist();renderAdminStock();renderAdminOrders();renderRiders();refreshCategories();window.HMBulk?.refresh();}
       if(window.hmRider)renderRiderOrders();
     });
 
@@ -1356,8 +1427,8 @@
       if(!vegImportBusy){const count=pendingVegProducts().length;document.getElementById('vegImportStatus').textContent=`${vegPhotoCatalog.length} photo listings · ${count} not yet saved in inventory`;document.getElementById('vegImportBtn').disabled=count===0||!vegPhotoCatalog.length;}
       const q=String(document.getElementById('adminStockSearch')?.value||'').toLowerCase().trim();
       products.filter(p=>!q||`${p.name} ${p.unit||''}`.toLowerCase().includes(q)).forEach(p=>{const row=document.createElement('div');row.className='flex items-center justify-between gap-2 border-b py-1';
-        const label=document.createElement('span');label.className='min-w-0 flex-1 break-words';label.textContent=`${p.name} — ${unpriced(p)?'Price & MRP not set':'₹'+p.price} | ${p.stockQty===undefined?'Qty not set':p.stockQty+' × '+(p.unit||'units')}`;
-        const add=document.createElement('button');add.className='bg-emerald-700 text-white rounded px-2 py-1';add.textContent='+ Stock';add.disabled=unpriced(p);add.onclick=()=>quickAddStock(p.id);
+        const label=document.createElement('span');label.className='min-w-0 flex-1 break-words';label.textContent=`${p.name} — ${unpriced(p)?'Price & MRP not set':'₹'+p.price} | ${p.bulkGroupId?'Shared '+p.bulkStockGrams/1000+' kg':p.stockQty==null?'Qty not set':p.stockQty+' × '+(p.unit||'units')}`;
+        const add=document.createElement('button');add.className='bg-emerald-700 text-white rounded px-2 py-1';add.textContent='+ Stock';add.disabled=unpriced(p)&&!p.bulkGroupId;add.onclick=()=>quickAddStock(p.id);if(p.bulkGroupId)add.textContent='Shared kg';
         const edit=document.createElement('button');edit.className='bg-emerald-100 rounded px-2 py-1';edit.textContent='Edit';edit.onclick=()=>editProduct(p.id);
         const toggle=document.createElement('button');toggle.className='bg-slate-100 rounded px-2 py-1';toggle.textContent=p.available===false?'In stock':'Out of stock';
         toggle.disabled=unpriced(p);toggle.onclick=async()=>{if(unpriced(p)){alert('Set selling price and MRP first.');return;}if(p.available===false&&p.stockQty!==undefined&&Number(p.stockQty)<=0){alert('Edit product and enter available stock before enabling it.');return;}try{await window.hmFirebase.saveProduct(p.id,{...p,available:p.available===false});}catch(e){alert(e.message);}};
@@ -1366,7 +1437,7 @@
       });
     }
     async function quickAddStock(id){
-      const p=products.find(x=>String(x.id)===String(id));if(!p)return;if(unpriced(p)){alert('Set selling price and MRP before adding stock.');return;}
+      const p=products.find(x=>String(x.id)===String(id));if(!p)return;if(p.bulkGroupId){HMBulk.openGroup(p);return;}if(unpriced(p)){alert('Set selling price before adding stock.');return;}
       const answer=prompt(`Add how many selling units to ${p.name} (${p.unit})?\nCurrent stock: ${p.stockQty===undefined?'not set':p.stockQty}\nExample: enter 10 to add 10 units.`,'10');
       if(answer===null)return;
       const qty=Number(answer.trim());
@@ -1382,8 +1453,9 @@
     async function saveProductEdit(){const id=document.getElementById('editProductId').value,p=products.find(x=>x.id===id);if(!p){alert('Select Edit beside a product first.');return;}
       const stockQty=Number(document.getElementById('editStockQty').value);
       if(document.getElementById('editStockQty').value===''||!Number.isSafeInteger(stockQty)||stockQty<0){alert('Enter a valid whole-number stock quantity.');return;}
-      const name=document.getElementById('editName').value.trim(),unit=document.getElementById('editUnit').value.trim(),price=Number(document.getElementById('editPrice').value),strike=Number(document.getElementById('editMrp').value),cat=document.getElementById('editCategory').value,img=selectedProductPhotos.edit||document.getElementById('editImage').value.trim();
-      if(!name||!unit||!cat||!Number.isFinite(price)||price<=0||!Number.isFinite(strike)||strike<price||img&&!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(img)){alert('Enter valid name, unit, category, price, MRP and optional HTTPS image URL.');return;}
+      const name=document.getElementById('editName').value.trim(),unit=document.getElementById('editUnit').value.trim(),price=Number(document.getElementById('editPrice').value),mrpInput=document.getElementById('editMrp').value,strike=mrpInput.trim()===''?null:Number(mrpInput),cat=document.getElementById('editCategory').value,img=selectedProductPhotos.edit||document.getElementById('editImage').value.trim();
+      if(p.bulkGroupId&&(name!==p.name||unit!==p.unit||cat!==p.cat||stockQty!==p.stockQty)){alert('This pack shares stock. Use Bulk Price & Stock to change the shared weight.');HMBulk.openGroup(p);return;}
+      if(!name||!unit||!cat||!Number.isFinite(price)||price<=0||(strike!==null&&(!Number.isFinite(strike)||strike<price))||img&&!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(img)){alert('Enter valid name, unit, category, price, MRP and optional HTTPS image URL.');return;}
       try{await window.hmFirebase.saveProduct(id,{...p,name,unit,price,strike,cat,img,stockQty,photoDraft:false,available:stockQty>0&&p.available!==false});resetProductEdit();alert('Product updated for all customers. Remember: orders do not automatically reduce stock in Spark manual mode.');}catch(e){alert(e.message);}
     }
     const DEFAULT_CATS=[['vegetables','🥬 Vegetables'],['fruits','🍎 Fruits'],['staples','🌾 Staples & Atta'],['dairy','🥛 Dairy & Bread'],['snacks','🍪 Snacks'],['personal','🧼 Personal & Baby'],['cleaning','🧹 Cleaning & Household']];
@@ -1580,7 +1652,7 @@
       document.getElementById('productGrid').textContent='Loading catalogue…';
       const customer=JSON.parse(localStorage.getItem('hm_customer')||'null');
       if(customer){document.getElementById('customerName').value=customer.name||'';document.getElementById('customerPhone').value=customer.phone||'';document.getElementById('customerAddress').value=customer.address||'';}
-      storeTools.start();refreshCategories();renderTracking();updateCartUI();
+      storeTools.start();refreshCategories();renderTracking();updateCartUI();HMBulk.init({products:()=>products,pending:()=>pendingVegProducts(),owner:()=>window.hmOwner,save:ops=>window.hmFirebase.saveBulkInventory(ops),zip:loadZipLibrary});
     });
   </script>
 </body>
